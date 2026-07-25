@@ -100,3 +100,23 @@ def stability_check_kmeans(
 
     ari = adjusted_rand_score(labels_common_a, labels_common_b)
     return ari, len(common_ids)
+
+
+def dbscan_silhouette_excluding_noise(reduced_data: np.ndarray, labels: np.ndarray):
+    """
+    Silhouette score for DBSCAN results, computed only over non-noise
+    points (label != -1), since silhouette is undefined for the noise
+    label itself. Returns (score, n_clusters, n_noise, noise_pct).
+    Returns (nan, 0, len(labels), 100.0) if fewer than 2 real clusters
+    were found.
+    """
+    n_noise = int(np.sum(labels == -1))
+    noise_pct = 100.0 * n_noise / len(labels)
+    mask = labels != -1
+    n_clusters = len(set(labels[mask])) if mask.sum() > 0 else 0
+
+    if n_clusters < 2:
+        return float("nan"), n_clusters, n_noise, noise_pct
+
+    score = silhouette_score(reduced_data[mask], labels[mask])
+    return score, n_clusters, n_noise, noise_pct

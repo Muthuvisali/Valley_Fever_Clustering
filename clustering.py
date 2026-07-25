@@ -71,3 +71,53 @@ def select_k_by_elbow(costs: Dict[int, float]) -> int:
         diffs2.append((ks[i], d2))
 
     return max(diffs2, key=lambda x: x[1])[0]
+
+
+# ============================================================
+# PCA + K-means (the justified fix for the noise-chasing problem
+# found when clustering directly on all 20 standardized dimensions)
+# ============================================================
+
+from sklearn.decomposition import PCA
+
+
+def run_pca_kmeans(scaled_df: pd.DataFrame, n_components: int, k: int):
+    """
+    Reduce standardized data to n_components via PCA, then fit K-means
+    on the reduced space. Returns (pca_model, reduced_array, kmeans_model,
+    labels). Chosen n_components=2 in main.py because top-2 components
+    were empirically shown to concentrate the real correlated SDoH signal
+    while independent noise symptoms spread thin across later,
+    lower-variance components (see PCA loadings analysis).
+    """
+    pca = PCA(n_components=n_components, random_state=RANDOM_SEED)
+    reduced = pca.fit_transform(scaled_df.to_numpy())
+    model = KMeans(n_clusters=k, n_init=10, random_state=RANDOM_SEED)
+    labels = model.fit_predict(reduced)
+    return pca, reduced, model, labels
+
+
+# ============================================================
+# DBSCAN (density-based alternative, tested for its outlier-flagging
+# property; empirically did not outperform K-means on this data,
+# see evaluation writeup)
+# ============================================================
+
+from sklearn.cluster import DBSCAN
+
+
+def run_dbscan_for_eps_range(reduced_data: np.ndarray, eps_range: list, min_samples: int = 5) -> dict:
+    """
+    Fit DBSCAN across a list of eps values (no single "elbow" method
+    exists for DBSCAN's eps the way it does for K-means' k; eps values
+    here were chosen from the k-distance graph, standard DBSCAN
+    practice). Returns labels, cluster count, and noise count per eps.
+    """
+    results = {}
+    for eps in eps_range:
+        model = DBSCAN(eps=eps, min_samples=min_samples)
+        labels = model.fit_predict(reduced_data)
+        n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
+        n_noise = int(np.sum(labels == -1))
+        results[eps] = {"labels": labels, "n_clusters": n_clusters, "n_noise": n_noise}
+    return results

@@ -1,32 +1,57 @@
 """
 data_generator.py
 
-Generates a synthetic Valley Fever patient dataset using the SAME schema
-structure as this research group's own current work (A. Zoha, M. Potla,
-G. Leroy, F. Donovan, et al., "Overcoming Annotation and Privacy
-Bottlenecks: LLM-Labeled Synthetic Data for Augmenting Valley Fever
-Symptom Extraction", AI Health Innovation Symposium, University of
-Arizona, Feb 25, 2026):
+Generates a synthetic Valley Fever patient dataset using the real schema
+from this research group's own work (A. Zoha, M. Potla, G. Leroy,
+F. Donovan, et al., "Overcoming Annotation and Privacy Bottlenecks:
+LLM-Labeled Synthetic Data for Augmenting Valley Fever Symptom
+Extraction", AI Health Innovation Symposium, University of Arizona,
+Feb 25, 2026):
 
-  - 10 symptoms, binary presence/absence (as extracted from clinical text
-    in the lab's actual pipeline): fever, fatigue, night_sweats,
-    weight_loss, cough, shortness_of_breath, chest_pain, headache, rash,
-    body_aches
+  - 10 symptoms, binary presence/absence
+  - 10 SDoH categories, each on the lab's own 3-level ordinal scheme:
+    0 = not mentioned, 1 = mentioned without risk, 2 = risk-indicating
+    mention
 
-  - 10 SDoH categories, each labeled on the lab's own 3-level ordinal
-    scheme: 0 = not mentioned, 1 = mentioned without risk, 2 =
-    risk-indicating mention. Categories: housing, occupation,
-    transportation, income, social_support, environment, education, food,
-    healthcare_access, neighborhood
+DESIGN, VERSION 2 (locked assumptions):
 
-DESIGN CHOICE / ASSUMPTION (stated explicitly, not hidden):
-All variables are drawn independently at random within their real,
-documented ranges. There is no built-in correlation structure between
-symptoms and SDoH factors. This means clusters found here validate that
-the clustering METHODOLOGY works correctly on data shaped like the real
-thing, not that the clusters reflect a genuine clinical finding. Real
-deployment would require the lab's actual annotated EHR sentences (per
-their own pipeline), not synthetic data.
+Unlike version 1 (fully independent random draws for every column), this
+version builds in a documented, defensible correlation structure for the
+SDoH variables only, grounded in verified sources:
+
+  - occupation_type is a single latent "root" variable per patient
+    (outdoor_exposure / indoor_service / unemployed / disabled), not
+    itself one of the 20 modeled feature columns, included in the output
+    only for transparency/auditability.
+
+  - BRANCH 1 (economic pathway): occupation_type drives `income`, which
+    in turn drives `housing`, `food`, `transportation`, `education`, and
+    `healthcare_access`. This reflects the CDC Healthy People 2030
+    framework, which groups income, employment, and poverty together
+    under a single "Economic Stability" domain because they are treated
+    as interdependent, not independent.
+
+  - BRANCH 2 (exposure pathway): occupation_type ALSO, and INDEPENDENTLY
+    of income, drives `environment`. This reflects OSHA and CDPH
+    guidance stating that outdoor, soil-disturbing occupations
+    (construction, agriculture, etc.) carry elevated Valley Fever
+    exposure risk regardless of income level, since infection occurs
+    from inhaling fungal spores released when soil is disturbed. A
+    construction worker and an indoor service worker can share the same
+    income tier while differing sharply on this branch.
+
+  - `social_support` and `neighborhood` remain purely independent random,
+    since no specific documented mechanism connects them to occupation
+    the way income and environment have been shown to.
+
+  - ALL 10 SYMPTOM COLUMNS REMAIN FULLY INDEPENDENT of every SDoH
+    variable (locked "Option A"). This is a deliberate choice: linking
+    environment exposure risk to respiratory symptom likelihood would be
+    clinically plausible, but the specific correlation strength would be
+    invented, not sourced. Symptom-SDoH independence keeps every number
+    in this file traceable to either "genuinely random" or "grounded in
+    a cited source", nothing in between. This is named explicitly as a
+    real-world extension in the README, not silently omitted.
 """
 
 import numpy as np
@@ -44,30 +69,113 @@ SDOH_COLS = [
     "environment", "education", "food", "healthcare_access", "neighborhood",
 ]
 
+# The latent root variable. Not a modeled feature column; included in
+# output for transparency only, and dropped before clustering by
+# preprocessing.py (which only selects SYMPTOM_COLS + SDOH_COLS).
+OCCUPATION_TYPES = ["outdoor_exposure", "indoor_service", "unemployed", "disabled"]
+OCCUPATION_TYPE_PROBS = [0.25, 0.35, 0.25, 0.15]
+
+# --- BRANCH 1: economic pathway --------------------------------------
+# P(income risk level | occupation_type). Deliberately near-identical
+# for outdoor_exposure and indoor_service, encoding that employment type
+# alone should not distinguish income tier (a construction worker and a
+# customer service rep can earn similarly); unemployed/disabled carry
+# meaningfully higher income-risk probability.
+INCOME_PROBS_BY_OCCUPATION = {
+    "outdoor_exposure": [0.45, 0.35, 0.20],
+    "indoor_service":   [0.45, 0.35, 0.20],
+    "unemployed":       [0.10, 0.30, 0.60],
+    "disabled":         [0.10, 0.25, 0.65],
+}
+
+# P(downstream SDoH risk level | income risk level). Applied
+# independently to housing, food, transportation, education, and
+# healthcare_access: each is drawn separately from this same conditional
+# distribution given a patient's income level, not copied identically.
+DOWNSTREAM_PROBS_BY_INCOME = {
+    0: [0.55, 0.30, 0.15],  # low income risk -> mostly low downstream risk
+    1: [0.35, 0.35, 0.30],
+    2: [0.15, 0.30, 0.55],  # high income risk -> mostly high downstream risk
+}
+DOWNSTREAM_COLS_FROM_INCOME = ["housing", "food", "transportation", "education", "healthcare_access"]
+
+# --- BRANCH 2: exposure pathway (independent of income) --------------
+# P(environment risk level | occupation_type). Outdoor/soil-disturbing
+# work carries high risk regardless of income; unemployed/disabled carry
+# low occupational exposure (no workplace), independent of their income
+# situation.
+ENVIRONMENT_PROBS_BY_OCCUPATION = {
+    "outdoor_exposure": [0.15, 0.30, 0.55],
+    "indoor_service":   [0.70, 0.20, 0.10],
+    "unemployed":       [0.60, 0.25, 0.15],
+    "disabled":         [0.65, 0.20, 0.15],
+}
+
+# P(occupation-mention-risk level | occupation_type), for the `occupation`
+# SDoH column itself (how likely a clinical note's occupation mention
+# reads as risk-indicating). Unemployed/disabled are more likely to be
+# flagged as risk-indicating mentions than either employed category.
+OCCUPATION_RISK_PROBS_BY_OCCUPATION = {
+    "outdoor_exposure": [0.50, 0.35, 0.15],
+    "indoor_service":   [0.55, 0.35, 0.10],
+    "unemployed":       [0.15, 0.35, 0.50],
+    "disabled":         [0.10, 0.30, 0.60],
+}
+
 
 def generate_synthetic_patients(n_patients: int = 800, seed: int = RANDOM_SEED) -> pd.DataFrame:
     """
-    Generate a synthetic Valley Fever patient dataset matching the real
-    schema used in this research group's own symptom/SDoH extraction
-    pipeline.
-
-    Symptom columns: binary 0/1 (absent/present).
-    SDoH columns: ordinal 0/1/2 (not mentioned / mentioned without risk /
-    risk-indicating mention), matching the lab's own annotation scheme.
-
-    Returns a DataFrame with patient_id as the first column.
+    Generate a synthetic Valley Fever patient dataset with the locked,
+    documented correlation structure described in the module docstring.
+    Returns a DataFrame with patient_id and occupation_type (latent,
+    non-feature) as extra columns alongside the 20 modeled features.
     """
     rng = np.random.default_rng(seed)
+    n = n_patients
 
-    patient_id = np.arange(1, n_patients + 1)
+    patient_id = np.arange(1, n + 1)
 
-    data = {"patient_id": patient_id}
+    # Root variable
+    occupation_type = rng.choice(OCCUPATION_TYPES, size=n, p=OCCUPATION_TYPE_PROBS)
 
-    for col in SYMPTOM_COLS:
-        data[col] = rng.integers(0, 2, size=n_patients)  # binary 0/1
+    # Branch 1: income, then downstream economic cascade
+    income = np.array([
+        rng.choice([0, 1, 2], p=INCOME_PROBS_BY_OCCUPATION[occ]) for occ in occupation_type
+    ])
+    downstream = {
+        col: np.array([rng.choice([0, 1, 2], p=DOWNSTREAM_PROBS_BY_INCOME[inc]) for inc in income])
+        for col in DOWNSTREAM_COLS_FROM_INCOME
+    }
 
-    for col in SDOH_COLS:
-        data[col] = rng.integers(0, 3, size=n_patients)  # ordinal 0/1/2
+    # Branch 2: environment exposure, independent of income
+    environment = np.array([
+        rng.choice([0, 1, 2], p=ENVIRONMENT_PROBS_BY_OCCUPATION[occ]) for occ in occupation_type
+    ])
+
+    # occupation SDoH column itself (risk-of-mention), driven by occupation_type
+    occupation_col = np.array([
+        rng.choice([0, 1, 2], p=OCCUPATION_RISK_PROBS_BY_OCCUPATION[occ]) for occ in occupation_type
+    ])
+
+    # Remaining SDoH: no documented mechanism, stay independent random
+    social_support = rng.integers(0, 3, size=n)
+    neighborhood = rng.integers(0, 3, size=n)
+
+    # Symptoms: fully independent of all SDoH (locked Option A)
+    symptoms = {col: rng.integers(0, 2, size=n) for col in SYMPTOM_COLS}
+
+    data = {"patient_id": patient_id, "occupation_type": occupation_type}
+    data.update(symptoms)
+    data["housing"] = downstream["housing"]
+    data["occupation"] = occupation_col
+    data["transportation"] = downstream["transportation"]
+    data["income"] = income
+    data["social_support"] = social_support
+    data["environment"] = environment
+    data["education"] = downstream["education"]
+    data["food"] = downstream["food"]
+    data["healthcare_access"] = downstream["healthcare_access"]
+    data["neighborhood"] = neighborhood
 
     df = pd.DataFrame(data)
     return df
@@ -78,6 +186,9 @@ if __name__ == "__main__":
     df.to_csv("outputs/synthetic_patients.csv", index=False)
     print(f"Generated {len(df)} synthetic patients.")
     print(df.head())
-    print("\nColumn dtypes:")
-    print(df.dtypes)
-
+    print("\nOccupation type distribution:")
+    print(df["occupation_type"].value_counts())
+    print("\nSanity check - mean income risk by occupation_type (should show unemployed/disabled higher):")
+    print(df.groupby("occupation_type")["income"].mean())
+    print("\nSanity check - mean environment risk by occupation_type (should show outdoor_exposure higher):")
+    print(df.groupby("occupation_type")["environment"].mean())

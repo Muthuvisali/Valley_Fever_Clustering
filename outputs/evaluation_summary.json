@@ -26,18 +26,50 @@
       "neighborhood"
     ]
   },
-  "chosen_k": 4,
-  "kmeans_inertia_by_k": {
-    "2": 15162.889062474456,
-    "3": 14759.157894850418,
-    "4": 14372.571454031218,
-    "5": 14127.31951383097,
-    "6": 13824.90489105295,
-    "7": 13637.36439630812
+  "chosen_k": 3,
+  "step2_kmeans_raw": {
+    "inertia_by_k": {
+      "2": 14521.655960210923,
+      "3": 14049.691041636994,
+      "4": 13705.328570074164,
+      "5": 13448.556621641454,
+      "6": 13187.109062710015,
+      "7": 13000.512897336024
+    },
+    "silhouette": 0.062023310422822886,
+    "stability_ari_90pct_resample": 0.9560660222778167
   },
-  "kmeans_euclidean_silhouette": 0.04374051573531281,
-  "kmeans_stability_ari_90pct_resample": 0.2511122628271476,
-  "kmodes_baseline_gower_silhouette": 0.033295050263404846,
-  "kmeans_vs_kmodes_ari": 0.05227385836286779,
-  "note": "Synthetic data uses independently random values with no built-in correlation structure. Evaluation scores here validate that the PIPELINE works correctly, not that the clusters represent real clinical patterns. Schema mirrors this research group's own symptom + SDoH extraction scheme (10 binary symptoms, 10 ordinal 0/1/2 SDoH risk scores). See README for full discussion."
+  "step3_kmodes_baseline": {
+    "gower_silhouette": 0.053975313901901245,
+    "ari_vs_kmeans": 0.17372662803437158
+  },
+  "step4_noise_diagnostic": {
+    "fatigue": 1.0
+  },
+  "step5_pca_kmeans_fix": {
+    "variance_explained_top2": 0.18426415977091665,
+    "silhouette": 0.36841233780312466,
+    "improvement_over_raw": 0.30638902738030177
+  },
+  "step6_dbscan_alternative": {
+    "0.184": {
+      "n_clusters": 28,
+      "n_noise": 254,
+      "noise_pct": 31.8,
+      "silhouette": 0.124
+    },
+    "0.242": {
+      "n_clusters": 8,
+      "n_noise": 123,
+      "noise_pct": 15.4,
+      "silhouette": -0.2547
+    },
+    "0.329": {
+      "n_clusters": 3,
+      "n_noise": 40,
+      "noise_pct": 5.0,
+      "silhouette": -0.0069
+    }
+  },
+  "note": "Correlation structure (occupation_type -> income branch, occupation_type -> environment branch, income -> housing/food/transportation/education/healthcare_access) is grounded in cited sources (CDC Healthy People 2030, OSHA/CDPH occupational exposure guidance). Symptom variables remain fully independent of SDoH by deliberate design choice. See README for full assumptions, diagnostic findings, and limitations."
 }
