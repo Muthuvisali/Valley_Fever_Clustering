@@ -1,75 +1,22 @@
 {
   "n_patients": 800,
-  "schema": {
-    "symptom_cols_binary": [
-      "fever",
-      "fatigue",
-      "night_sweats",
-      "weight_loss",
-      "cough",
-      "shortness_of_breath",
-      "chest_pain",
-      "headache",
-      "rash",
-      "body_aches"
-    ],
-    "sdoh_cols_ordinal_0_1_2": [
-      "housing",
-      "occupation",
-      "transportation",
-      "income",
-      "social_support",
-      "environment",
-      "education",
-      "food",
-      "healthcare_access",
-      "neighborhood"
-    ]
+  "data_source": "SYNTHETIC",
+  "pca_kmeans": {
+    "n_components": 1,
+    "chosen_k": 3,
+    "silhouette": 0.5731043016564413,
+    "stability_ari": 0.936855482721811,
+    "noise_diagnostic": "none detected"
   },
-  "chosen_k": 3,
-  "step2_kmeans_raw": {
-    "inertia_by_k": {
-      "2": 14521.655960210923,
-      "3": 14049.691041636994,
-      "4": 13705.328570074164,
-      "5": 13448.556621641454,
-      "6": 13187.109062710015,
-      "7": 13000.512897336024
+  "lca": {
+    "chosen_n_classes": 2,
+    "bic_by_n": {
+      "2": 28131.262016530123,
+      "3": 28264.38326261864,
+      "4": 28404.5180017616,
+      "5": 28553.369559473667,
+      "6": 28708.130138381264
     },
-    "silhouette": 0.062023310422822886,
-    "stability_ari_90pct_resample": 0.9560660222778167
-  },
-  "step3_kmodes_baseline": {
-    "gower_silhouette": 0.053975313901901245,
-    "ari_vs_kmeans": 0.17372662803437158
-  },
-  "step4_noise_diagnostic": {
-    "fatigue": 1.0
-  },
-  "step5_pca_kmeans_fix": {
-    "variance_explained_top2": 0.18426415977091665,
-    "silhouette": 0.36841233780312466,
-    "improvement_over_raw": 0.30638902738030177
-  },
-  "step6_dbscan_alternative": {
-    "0.184": {
-      "n_clusters": 28,
-      "n_noise": 254,
-      "noise_pct": 31.8,
-      "silhouette": 0.124
-    },
-    "0.242": {
-      "n_clusters": 8,
-      "n_noise": 123,
-      "noise_pct": 15.4,
-      "silhouette": -0.2547
-    },
-    "0.329": {
-      "n_clusters": 3,
-      "n_noise": 40,
-      "noise_pct": 5.0,
-      "silhouette": -0.0069
-    }
-  },
-  "note": "Correlation structure (occupation_type -> income branch, occupation_type -> environment branch, income -> housing/food/transportation/education/healthcare_access) is grounded in cited sources (CDC Healthy People 2030, OSHA/CDPH occupational exposure guidance). Symptom variables remain fully independent of SDoH by deliberate design choice. See README for full assumptions, diagnostic findings, and limitations."
+    "noise_diagnostic": "none detected"
+  }
 }

@@ -1,8 +1,6 @@
 pandas>=2.0
 numpy>=1.24
 scikit-learn>=1.3
-kmodes>=0.12
-gower>=0.1
 matplotlib>=3.7
 seaborn>=0.12
 stepmix>=3.0

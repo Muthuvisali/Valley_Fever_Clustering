@@ -1,23 +1,22 @@
 """
 lca_clustering.py
 
-Latent Class Analysis (LCA), tested as the literature-established gold
-standard for SDoH patient phenotyping. Unlike K-means, LCA is a
-probabilistic mixture model built natively for categorical/ordinal
-indicators: it models the probability of each response pattern
-directly, rather than forcing values through a Euclidean-distance lens.
+Method intended for REAL EHR data: Latent Class Analysis (LCA).
 
-This is the method the real published SDoH phenotyping literature
-converges on (e.g. studies applying LCA to PRAPARE-collected EHR SDoH
-data), specifically because it handles collinearity among SDoH factors
-without requiring an a priori assumption about which variables are
-"signal" versus "noise", which is exactly the assumption our PCA fix
-depended on and which does not safely transfer to real data.
+Run here on synthetic data only because real data is not yet available;
+this is the method that should be pointed at real EHR data once it
+exists (see data_loader.py --input support in main.py), not the
+PCA+K-means path, which was only validated by knowing our synthetic
+symptoms were pure noise by construction, a guarantee real data won't
+give us.
 
-Implemented with the `stepmix` package (real, peer-reviewed-adjacent,
-actively maintained Python LCA/mixture-model library), using a
-categorical (multinoulli) measurement model, appropriate for both the
-binary symptom columns and the 3-level ordinal SDoH columns.
+Chosen because the published literature on clustering real,
+EHR-collected SDoH data (e.g. using the PRAPARE screening instrument)
+converges on LCA specifically for this task, since SDoH factors have
+documented collinearity and LCA models categorical response patterns
+natively, without requiring a variance-based reduction step to avoid
+noise domination. Number of classes is selected via BIC, a formal
+statistical criterion, rather than a visual heuristic.
 """
 
 from typing import Dict
@@ -25,45 +24,56 @@ import numpy as np
 import pandas as pd
 from stepmix import StepMix
 
+from data_generator import SYMPTOM_COLS, SDOH_COLS
+
+ALL_FEATURE_COLS = SYMPTOM_COLS + SDOH_COLS
 RANDOM_SEED = 42
 
 
-def run_lca_for_class_range(df: pd.DataFrame, feature_cols: list, class_range: range) -> Dict[int, dict]:
+def _noise_diagnostic(df: pd.DataFrame, labels: np.ndarray) -> dict:
+    """Same check used in the PCA+K-means path: flag any symptom column
+    achieving near-perfect purity against the class assignment."""
+    flags = {}
+    for symptom in SYMPTOM_COLS:
+        ct = pd.crosstab(df[symptom], labels)
+        purity = (ct / ct.sum(axis=0)).max().max()
+        if purity > 0.95:
+            flags[symptom] = round(float(purity), 3)
+    return flags
+
+
+def run(df: pd.DataFrame, class_range: range = range(2, 7)) -> dict:
     """
-    Fit LCA models across a range of class counts. Returns, per class
-    count: the fitted model, hard class assignments (modal assignment),
-    and BIC (lower is better; this is LCA's principled analogue to
-    K-means' elbow method, but grounded in a real statistical criterion
-    rather than a curvature heuristic).
+    Fit LCA across a range of class counts, select the best by BIC
+    (lower is better), and profile the resulting classes using raw
+    variable means for clinical readability.
     """
-    X = df[feature_cols].to_numpy()
-    results = {}
+    X = df[ALL_FEATURE_COLS].to_numpy()
+
+    bic_by_n = {}
+    labels_by_n = {}
     for n_classes in class_range:
         model = StepMix(
-            n_components=n_classes,
-            measurement="categorical",
-            random_state=RANDOM_SEED,
-            n_init=10,
-            verbose=0,
+            n_components=n_classes, measurement="categorical",
+            random_state=RANDOM_SEED, n_init=10, verbose=0,
         )
         model.fit(X)
-        labels = model.predict(X)
-        bic = model.bic(X)
-        results[n_classes] = {"model": model, "labels": labels, "bic": bic}
-    return results
+        labels_by_n[n_classes] = model.predict(X)
+        bic_by_n[n_classes] = model.bic(X)
 
+    chosen_n = min(bic_by_n, key=bic_by_n.get)
+    final_labels = labels_by_n[chosen_n]
+    noise_flags = _noise_diagnostic(df, final_labels)
 
-def select_classes_by_bic(bic_by_n: Dict[int, float]) -> int:
-    """Select the class count with the lowest BIC (standard LCA convention)."""
-    return min(bic_by_n, key=bic_by_n.get)
+    df_out = df.copy()
+    df_out["lca_class"] = final_labels
+    profile = df_out.groupby("lca_class")[ALL_FEATURE_COLS].mean().round(2)
 
-
-def class_response_profile(df: pd.DataFrame, labels: np.ndarray, feature_cols: list) -> pd.DataFrame:
-    """
-    Mean value of each raw feature per latent class, for the same
-    clinical-interpretability purpose as the K-means cluster profile
-    table: describing what each class looks like in plain terms.
-    """
-    temp = df.copy()
-    temp["lca_class"] = labels
-    return temp.groupby("lca_class")[feature_cols].mean().round(2)
+    return {
+        "chosen_n_classes": int(chosen_n),
+        "bic_by_n": {str(k): float(v) for k, v in bic_by_n.items()},
+        "noise_diagnostic": noise_flags if noise_flags else "none detected",
+        "labels": final_labels,
+        "profile": profile,
+        "df_with_clusters": df_out,
+    }
