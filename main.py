@@ -19,8 +19,11 @@ Usage:
 
 import argparse
 import json
+import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
 
 from data_generator import generate_synthetic_patients
 from data_loader import load_patient_data
@@ -74,6 +77,24 @@ def main():
     plt.legend()
     plt.tight_layout()
     plt.savefig(f"{OUT}/elbow_plot.png", dpi=150)
+    plt.close()
+
+    # Visualization only: clustering itself runs on 1 component (the
+    # verified best choice, see pca_kmeans_pipeline.py), but a single
+    # number can't be plotted as a meaningful 2D scatter. A SEPARATE
+    # 2-component PCA is computed here purely so the real cluster
+    # assignments (from the n=1 clustering above) can be visualized,
+    # this does not change what was actually clustered on.
+    scaled_for_plot = StandardScaler().fit_transform(df[pca_kmeans_pipeline.ALL_FEATURE_COLS])
+    coords_2d = PCA(n_components=2, random_state=42).fit_transform(scaled_for_plot)
+    plt.figure(figsize=(7, 6))
+    scatter = plt.scatter(coords_2d[:, 0], coords_2d[:, 1], c=pca_result["labels"], cmap="tab10", s=15, alpha=0.7)
+    plt.xlabel("PC1")
+    plt.ylabel("PC2 (shown for visualization only; clustering used PC1 alone)")
+    plt.title(f"PCA + K-means clusters (k={pca_result['chosen_k']}), 2D view of the real assignment")
+    plt.colorbar(scatter, label="Cluster")
+    plt.tight_layout()
+    plt.savefig(f"{OUT}/cluster_pca_projection.png", dpi=150)
     plt.close()
 
     # --- Method 2: LCA (real-data-intended method, run on this data for now) ---
