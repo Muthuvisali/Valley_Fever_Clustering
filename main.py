@@ -23,6 +23,8 @@ Full comparative pipeline, run in a deliberate narrative order:
 """
 
 import json
+import sys
+import argparse
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -31,6 +33,7 @@ from sklearn.metrics import adjusted_rand_score
 from sklearn.neighbors import NearestNeighbors
 
 from data_generator import generate_synthetic_patients, SYMPTOM_COLS, SDOH_COLS
+from data_loader import load_patient_data
 from preprocessing import prepare_for_kmeans_primary, prepare_for_kmodes_baseline, ALL_FEATURE_COLS
 from clustering import (
     run_kmeans_for_k_range, run_kmodes_for_k_range, select_k_by_elbow,
@@ -45,17 +48,40 @@ sns.set_theme(style="whitegrid")
 OUT = "outputs"
 
 
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Valley Fever patient clustering pipeline. Runs on synthetic "
+                    "data by default; pass --input to run on a real dataset "
+                    "instead, with no code changes required, as long as it has "
+                    "the same 20-column schema (patient_id + 10 binary symptoms "
+                    "+ 10 ordinal 0/1/2 SDoH columns, see data_loader.py)."
+    )
+    parser.add_argument("--input", type=str, default=None,
+                        help="Path to a real patient CSV. If omitted, synthetic data is generated.")
+    parser.add_argument("--n-synthetic", type=int, default=800,
+                        help="Number of synthetic patients to generate if --input is not given.")
+    return parser.parse_args()
+
+
 def main():
+    args = parse_args()
+
     print("=" * 70)
     print("VALLEY FEVER PATIENT GROUPING - FULL COMPARATIVE PIPELINE")
     print("=" * 70)
 
-    # 1. Generate data
-    df = generate_synthetic_patients(n_patients=800)
+    # 1. Load data: real, if --input is given, otherwise synthetic
+    if args.input:
+        print(f"\n[STEP 1] Loading REAL patient data from: {args.input}")
+        df, load_report = load_patient_data(args.input)
+        with open(f"{OUT}/data_load_report.json", "w") as f:
+            json.dump(load_report, f, indent=2, default=str)
+    else:
+        df = generate_synthetic_patients(n_patients=args.n_synthetic)
+        print(f"\n[STEP 1] Generated {len(df)} SYNTHETIC patients "
+              f"({len(SYMPTOM_COLS)} binary symptoms + {len(SDOH_COLS)} ordinal SDoH, "
+              f"correlation structure per occupation_type).")
     df.to_csv(f"{OUT}/synthetic_patients.csv", index=False)
-    print(f"\n[STEP 1] Generated {len(df)} synthetic patients "
-          f"({len(SYMPTOM_COLS)} binary symptoms + {len(SDOH_COLS)} ordinal SDoH, "
-          f"correlation structure per occupation_type).")
 
     scaled_df = prepare_for_kmeans_primary(df)
     nominal_df = prepare_for_kmodes_baseline(df)
