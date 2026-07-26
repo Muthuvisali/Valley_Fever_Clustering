@@ -48,10 +48,21 @@ SDoH variables only, grounded in verified sources:
     variable (locked "Option A"). This is a deliberate choice: linking
     environment exposure risk to respiratory symptom likelihood would be
     clinically plausible, but the specific correlation strength would be
-    invented, not sourced. Symptom-SDoH independence keeps every number
-    in this file traceable to either "genuinely random" or "grounded in
-    a cited source", nothing in between. This is named explicitly as a
-    real-world extension in the README, not silently omitted.
+    invented, not sourced. This is named explicitly as a real-world
+    extension in the README, not silently omitted.
+
+  - IMPORTANT, STATED PLAINLY: the citations above (CDC, OSHA, CDPH)
+    support the QUALITATIVE DIRECTION of a relationship (outdoor work
+    correlates with exposure risk; low income cascades toward housing/
+    food/transport risk). They say NOTHING about the specific numeric
+    probabilities used below (e.g. why INCOME_PROBS_BY_OCCUPATION is
+    [0.45, 0.35, 0.20] and not some other triple). Those exact numbers
+    are invented, in the same sense that the "purely random" columns
+    are invented, the difference is qualitative direction is
+    literature-grounded here and isn't for the random columns, not that
+    these numbers themselves carry any more empirical support. Framing
+    this data as "citation-grounded" without this distinction would
+    overstate the actual rigor of the simulation.
 """
 
 import numpy as np

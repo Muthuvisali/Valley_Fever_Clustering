@@ -1,0 +1,9 @@
+class,covariate,beta,bootstrap_se,z,p_value
+0,occupation_indoor_service,1.3862,0.1991,6.963,0.0
+0,occupation_outdoor_exposure,1.2881,0.2067,6.233,0.0
+0,occupation_unemployed,0.2854,0.189,1.51,0.131
+0,intercept,-0.74,0.2028,-3.649,0.0003
+1,occupation_indoor_service,-1.3486,0.1969,-6.849,0.0
+1,occupation_outdoor_exposure,-1.2728,0.212,-6.004,0.0
+1,occupation_unemployed,-0.283,0.1909,-1.482,0.1382
+1,intercept,0.7746,0.1858,4.169,0.0

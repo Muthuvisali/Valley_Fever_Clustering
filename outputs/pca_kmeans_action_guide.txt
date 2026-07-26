@@ -1,0 +1,24 @@
+Cluster action guide: PCA + K-means
+==================================================
+
+NOTE: these are illustrative translations of statistical cluster
+profiles into example actions, using simple, transparent threshold
+rules (see main.py ACTION_RULES). This is NOT a validated clinical
+decision tool, it exists to answer the assignment's explicit
+question about usefulness beyond internal statistical validity.
+
+Group 0 (n_features shown as mean risk/presence level):
+  - Economic hardship risk elevated: prioritize referral to income/benefits support before other outreach.
+  - Housing instability risk elevated: coordinate with housing services; consider stable contact method (phone may be unreliable).
+  - Food insecurity risk elevated: flag for food assistance referral alongside any clinical follow-up.
+  - Transportation risk elevated: prioritize telehealth or mobile testing options over clinic visits requiring travel.
+  - Healthcare access risk elevated: this group may be UNDER-tested for VF specifically because of access barriers, not lower symptom burden; consider proactive outreach.
+
+Group 1 (n_features shown as mean risk/presence level):
+  - No risk factor in this group crosses the illustrative threshold; lowest-priority group under this simple rule set.
+
+Group 2 (n_features shown as mean risk/presence level):
+  - Economic hardship risk elevated: prioritize referral to income/benefits support before other outreach.
+  - Housing instability risk elevated: coordinate with housing services; consider stable contact method (phone may be unreliable).
+  - Food insecurity risk elevated: flag for food assistance referral alongside any clinical follow-up.
+  - Transportation risk elevated: prioritize telehealth or mobile testing options over clinic visits requiring travel.
