@@ -105,6 +105,20 @@ def main():
     print(f"  noise diagnostic = {lca_result['noise_diagnostic']}")
     lca_result["profile"].to_csv(f"{OUT}/lca_class_profile.csv")
 
+    # Visualization only: LCA itself doesn't produce 2D coordinates,
+    # it works directly on the 20 categorical variables. The same
+    # visualization-only 2D PCA projection used for PCA+K-means is
+    # reused here purely to plot the real LCA class assignment.
+    plt.figure(figsize=(7, 6))
+    scatter = plt.scatter(coords_2d[:, 0], coords_2d[:, 1], c=lca_result["labels"], cmap="tab10", s=15, alpha=0.7)
+    plt.xlabel("PC1 (for visualization only; LCA does not use PCA)")
+    plt.ylabel("PC2 (for visualization only; LCA does not use PCA)")
+    plt.title(f"LCA classes (n={lca_result['chosen_n_classes']}), 2D view of the real class assignment")
+    plt.colorbar(scatter, label="Class")
+    plt.tight_layout()
+    plt.savefig(f"{OUT}/lca_class_projection.png", dpi=150)
+    plt.close()
+
     # --- Save a combined summary ---
     summary = {
         "n_patients": len(df),
