@@ -1,33 +1,29 @@
 """
 main.py
 
-Three methods, one dataset:
+Runs three clustering methods on the same patient dataset:
 
-  1. PCA + K-means: the method used on the SYNTHETIC data in this
+  1. PCA + K-means: the method used on the synthetic data in this
      exercise. Its component count (n=1) was chosen by silhouette
-     score, which is STRUCTURALLY BIASED toward lower dimensionality
-     (see pca_kmeans_pipeline.py for why), so this choice is reported
-     with that limitation stated explicitly, not as an unqualified win.
-  2. LCA: the method intended for REAL EHR data (run here on synthetic
+     score, which is biased toward lower dimensionality (see
+     pca_kmeans_pipeline.py for why), so that choice is reported
+     with the limitation stated, not as an unqualified win.
+  2. LCA: the method intended for real EHR data (run here on synthetic
      data only because real data is not available yet), chosen because
-     it's what the published SDoH phenotyping literature actually uses.
-  3. LCR (Latent Class Regression): runs ONLY when the synthetic
+     it's what the published SDoH phenotyping literature uses.
+  3. LCR (Latent Class Regression): runs only when the synthetic
      ground-truth covariate (occupation_type) is present in the data,
      i.e. only in synthetic mode, never on real data, since real data
-     won't have this column. This is the one method in this program
-     that performs a formal, hypothesis-tested external validation
-     check (does discovered class membership significantly recover a
-     KNOWN true generative variable), rather than only internal-
-     consistency metrics. It is reported here explicitly, including
-     its result, since burying the most rigorous validation in this
-     codebase as unused code would misrepresent what was actually done.
+     won't have this column. This is the one method here that performs
+     a formal, hypothesis-tested check (does discovered class
+     membership significantly recover a known true generative
+     variable), rather than only internal-consistency metrics.
 
-IMPORTANT, STATED PLAINLY: every check in this program, including LCR's
-formal significance test, validates against ground truth THIS PROJECT
-INVENTED. That is a real and important limitation, not a footnote: it
-means "validated" here means "internally self-consistent with a design
-I built," not "confirmed against independent, real-world truth." See
-README.md for the full discussion.
+Every check in this program, including LCR's significance test,
+validates against ground truth this project invented. That's a real
+limitation, not a footnote: "validated" here means internally
+self-consistent with a design I built, not confirmed against
+independent, real-world truth. See README.md for the full discussion.
 
 Usage:
     python3 main.py                       # synthetic data (default)
@@ -53,12 +49,12 @@ import lcr_clustering
 sns.set_theme(style="whitegrid")
 OUT = "outputs"
 
-# Thresholds and action text are simple, transparent, and stated as
-# such: they are NOT a validated clinical decision rule, they are a
-# concrete illustration of translating a statistical cluster profile
-# into the kind of actionable statement a case worker or public health
-# stakeholder could act on, which the assignment explicitly asks for
-# and which internal metrics like silhouette or BIC cannot answer.
+# Thresholds and action text are simple and transparent, not a
+# validated clinical decision rule. They're a concrete illustration of
+# translating a statistical cluster profile into the kind of
+# actionable statement a case worker or public health stakeholder
+# could act on, which internal metrics like silhouette or BIC alone
+# can't answer.
 ACTION_RULES = [
     ("income", 1.0, "Economic hardship risk elevated: prioritize referral to income/benefits support before other outreach."),
     ("housing", 1.0, "Housing instability risk elevated: coordinate with housing services; consider stable contact method (phone may be unreliable)."),
@@ -73,8 +69,8 @@ def write_action_guide(profile: pd.DataFrame, out_path: str, method_name: str):
     """
     Translate each cluster/class's raw profile into a plain-language
     action recommendation using simple, transparent threshold rules
-    (see ACTION_RULES above). This is illustrative, not a validated
-    clinical tool, and is stated as such in the output file itself.
+    (see ACTION_RULES above). Illustrative only, not a validated
+    clinical tool; the output file states that explicitly.
     """
     lines = [f"Cluster action guide: {method_name}", "=" * 50, ""]
     lines.append("NOTE: these are illustrative translations of statistical cluster")
@@ -184,13 +180,13 @@ def main():
     plt.savefig(f"{OUT}/lca_class_projection.png", dpi=150)
     plt.close()
 
-    # --- Honest cross-method comparison ---
-    # PCA+K-means and LCA do NOT necessarily choose the same number of
+    # --- Cross-method comparison ---
+    # PCA+K-means and LCA don't necessarily choose the same number of
     # groups (k vs n_classes are selected by unrelated criteria: elbow
-    # heuristic on inertia vs BIC). Report agreement via ARI, which is
-    # well-defined even when the two methods pick different group
-    # counts, rather than asserting they reached "the same conclusion"
-    # when their group counts may differ.
+    # heuristic on inertia vs BIC), so agreement is reported via ARI,
+    # which is well-defined even when the two methods pick different
+    # group counts, rather than assuming matching group counts means
+    # they agree.
     cross_method_ari = adjusted_rand_score(pca_result["labels"], lca_result["labels"])
     same_k = pca_result["chosen_k"] == lca_result["chosen_n_classes"]
     print(f"\n[Cross-method comparison] PCA+K-means chose k={pca_result['chosen_k']}, "
@@ -249,10 +245,10 @@ def main():
             "pca_kmeans_k": pca_result["chosen_k"],
             "lca_n_classes": lca_result["chosen_n_classes"],
             "ari_agreement": float(cross_method_ari),
-            "honest_interpretation": (
-                "PCA+K-means and LCA did NOT necessarily select the same number of "
+            "interpretation": (
+                "PCA+K-means and LCA did not necessarily select the same number of "
                 "groups; agreement is measured via ARI on actual patient groupings, "
-                "not asserted from matching group counts. Both methods are validated "
+                "not assumed from matching group counts. Both methods are validated "
                 "against ground truth this project designed, not independent, "
                 "real-world truth, so this is evidence of internal consistency "
                 "between two methods, not external validation."
@@ -264,13 +260,12 @@ def main():
             "noise_diagnostic": lcr_result["noise_diagnostic"] if lcr_result else None,
             "significance_table": lcr_result["significance_table"] if lcr_result else None,
             "note": (
-                "LCR provides the one FORMAL hypothesis test in this program: does "
-                "class membership significantly recover a KNOWN true covariate "
+                "LCR provides the one formal hypothesis test in this program: does "
+                "class membership significantly recover a known true covariate "
                 "(occupation_type)? This only runs on synthetic data, since real "
-                "data won't have this ground-truth column. Its result is the closest "
-                "thing this project has to an answer for 'how do you evaluate "
-                "usefulness' beyond internal-consistency metrics, and is reported "
-                "here explicitly rather than left as unused code."
+                "data won't have this ground-truth column. It's the closest thing "
+                "this project has to an answer for 'how do you evaluate usefulness' "
+                "beyond internal-consistency metrics."
             ),
         },
     }

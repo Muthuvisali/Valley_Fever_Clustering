@@ -1,24 +1,23 @@
 """
 pca_kmeans_pipeline.py
 
-Method for the SYNTHETIC data path: PCA + K-means.
+Method for the synthetic data path: PCA + K-means.
 
-Why this pairing at all: K-means respects the ordinal structure of the
-0/1/2 SDoH scores (unlike K-Modes, which would discard real ordering
+Why this pairing: K-means respects the ordinal structure of the 0/1/2
+SDoH scores (unlike K-Modes, which would discard real ordering
 information). Running K-means directly on all 20 standardized variables
-was tested and found to let an independent, random symptom variable
-drive a spurious near-perfect cluster split, since K-means treats every
-standardized dimension as equally important regardless of whether it
-carries real signal. Reducing to the top principal component(s) first
-fixes that specific problem: PCA concentrates real correlated variance
-(verified via its loadings, not just assumed) while independent noise
-spreads thin and gets left behind at truncation.
+lets an independent, random symptom variable drive a spurious
+near-perfect cluster split, since K-means treats every standardized
+dimension as equally important regardless of whether it carries real
+signal. Reducing to the top principal component(s) first fixes that
+specific problem: PCA concentrates real correlated variance (verified
+via its loadings, not just assumed) while independent noise spreads
+thin and gets left behind at truncation.
 
-TWO LIMITATIONS OF THE n_components=1 CHOICE, STATED PLAINLY, NOT
-SOFTENED:
+Two limitations of the n_components=1 choice:
 
-1. SILHOUETTE IS STRUCTURALLY BIASED TOWARD LOWER DIMENSIONALITY.
-   A component-count sweep (1 through 10) found n=1 gives the highest
+1. Silhouette is structurally biased toward lower dimensionality.
+   A component-count sweep (1 through 10) finds n=1 gives the highest
    silhouette (0.573) and best resampling stability (0.937). But
    silhouette mechanically improves as dimensionality drops: collapsing
    to a single axis makes tight-looking separation easier to achieve
@@ -26,34 +25,31 @@ SOFTENED:
    since between-cluster distance in 1D is easier to maximize than in
    20D. Checking the PCA loadings (confirming PC1 concentrates the real
    correlated SDoH block, not noise) is corroborating evidence that this
-   particular win isn't purely an artifact of the metric, but it is NOT
-   proof of that, and the choice of n=1 was made partly BECAUSE the
-   deciding metric is structurally biased toward it. That is a real
-   limitation of using silhouette as the deciding criterion here, not
-   just a footnote.
+   win isn't purely an artifact of the metric, but it's not proof of
+   that, and n=1 was chosen partly because the deciding metric is
+   structurally biased toward it. That's a real limitation of using
+   silhouette as the deciding criterion here, not just a footnote.
 
-2. COLLAPSING TO ONE AXIS DISCARDS THE MULTI-DOMAIN STRUCTURE THAT
-   MAKES THIS AN SDoH PROBLEM IN THE FIRST PLACE. The assignment is
+2. Collapsing to one axis discards the multi-domain structure that
+   makes this an SDoH problem in the first place. The assignment is
    about SDoH across distinct domains: housing, employment, education,
    social support, access to care. Two patients who are at-risk on
    completely different domains (housing-insecure but employed, versus
    food-insecure but housed) can project onto a similar PC1 coordinate
    and land in the same cluster, because PC1 is a single scalar summary,
    not a representation that keeps domains distinguishable from each
-   other. This means the primary method in this file answers "how much
-   overall economic/SDoH risk does this patient carry" rather than
-   "which specific domains is this patient at risk in", which is a real
-   cost of the fix, not a free win, and undercuts describing this as
-   fully preserving the multi-domain SDoH structure the exercise is
-   actually about.
+   other. This means the method here answers "how much overall
+   economic/SDoH risk does this patient carry" rather than "which
+   specific domains is this patient at risk in", a real cost of the
+   fix, not a free win.
 
 Given both of these, n_components=1 is reported here as the option that
 best resolved the specific noise-domination problem this file exists to
-address, not as an unqualified "best" choice, and LCA (see
-lca_clustering.py, which clusters directly on all 20 dimensions with no
-reduction) and LCR (see lcr_clustering.py, which adds a formal
-significance test) are reported alongside it specifically because they
-do not share this domain-collapsing cost.
+address, not as an unqualified "best" choice. LCA (lca_clustering.py,
+which clusters directly on all 20 dimensions with no reduction) and LCR
+(lcr_clustering.py, which adds a formal significance test) are reported
+alongside it specifically because they don't share this domain-
+collapsing cost.
 """
 
 from typing import Dict

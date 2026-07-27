@@ -13,25 +13,25 @@ Feb 25, 2026):
     0 = not mentioned, 1 = mentioned without risk, 2 = risk-indicating
     mention
 
-DESIGN, VERSION 2 (locked assumptions):
+Design assumptions (locked):
 
-Unlike version 1 (fully independent random draws for every column), this
-version builds in a documented, defensible correlation structure for the
-SDoH variables only, grounded in verified sources:
+The SDoH variables carry a documented, defensible correlation
+structure grounded in verified sources, rather than being fully
+independent random draws:
 
   - occupation_type is a single latent "root" variable per patient
     (outdoor_exposure / indoor_service / unemployed / disabled), not
     itself one of the 20 modeled feature columns, included in the output
     only for transparency/auditability.
 
-  - BRANCH 1 (economic pathway): occupation_type drives `income`, which
+  - Branch 1 (economic pathway): occupation_type drives `income`, which
     in turn drives `housing`, `food`, `transportation`, `education`, and
     `healthcare_access`. This reflects the CDC Healthy People 2030
     framework, which groups income, employment, and poverty together
     under a single "Economic Stability" domain because they are treated
     as interdependent, not independent.
 
-  - BRANCH 2 (exposure pathway): occupation_type ALSO, and INDEPENDENTLY
+  - Branch 2 (exposure pathway): occupation_type also, and independently
     of income, drives `environment`. This reflects OSHA and CDPH
     guidance stating that outdoor, soil-disturbing occupations
     (construction, agriculture, etc.) carry elevated Valley Fever
@@ -44,25 +44,25 @@ SDoH variables only, grounded in verified sources:
     since no specific documented mechanism connects them to occupation
     the way income and environment have been shown to.
 
-  - ALL 10 SYMPTOM COLUMNS REMAIN FULLY INDEPENDENT of every SDoH
-    variable (locked "Option A"). This is a deliberate choice: linking
-    environment exposure risk to respiratory symptom likelihood would be
-    clinically plausible, but the specific correlation strength would be
-    invented, not sourced. This is named explicitly as a real-world
-    extension in the README, not silently omitted.
+  - All 10 symptom columns remain fully independent of every SDoH
+    variable. This is a deliberate choice: linking environment exposure
+    risk to respiratory symptom likelihood would be clinically
+    plausible, but the specific correlation strength would be invented,
+    not sourced. This is named explicitly as a real-world extension in
+    the README, not silently omitted.
 
-  - IMPORTANT, STATED PLAINLY: the citations above (CDC, OSHA, CDPH)
-    support the QUALITATIVE DIRECTION of a relationship (outdoor work
-    correlates with exposure risk; low income cascades toward housing/
-    food/transport risk). They say NOTHING about the specific numeric
-    probabilities used below (e.g. why INCOME_PROBS_BY_OCCUPATION is
-    [0.45, 0.35, 0.20] and not some other triple). Those exact numbers
-    are invented, in the same sense that the "purely random" columns
-    are invented, the difference is qualitative direction is
-    literature-grounded here and isn't for the random columns, not that
-    these numbers themselves carry any more empirical support. Framing
-    this data as "citation-grounded" without this distinction would
-    overstate the actual rigor of the simulation.
+  - The citations above (CDC, OSHA, CDPH) support the qualitative
+    direction of a relationship (outdoor work correlates with exposure
+    risk; low income cascades toward housing/food/transport risk). They
+    say nothing about the specific numeric probabilities used below
+    (e.g. why INCOME_PROBS_BY_OCCUPATION is [0.45, 0.35, 0.20] and not
+    some other triple). Those exact numbers are invented, in the same
+    sense that the "purely random" columns are invented; the difference
+    is that qualitative direction is literature-grounded here and isn't
+    for the random columns, not that these numbers themselves carry any
+    more empirical support. Framing this data as "citation-grounded"
+    without that distinction would overstate the actual rigor of the
+    simulation.
 """
 
 import numpy as np

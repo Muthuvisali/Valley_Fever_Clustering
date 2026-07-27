@@ -2,27 +2,27 @@
 lcr_clustering.py
 
 Latent Class Regression (LCR): LCA's measurement model (the same 20
-symptom/SDoH variables) fit JOINTLY with a structural model where an
+symptom/SDoH variables) fit jointly with a structural model where an
 external covariate predicts class membership via multinomial logistic
 regression. Implemented with stepmix's structural="covariate" model.
 
 Run here on synthetic data using occupation_type as the covariate,
-since it's the one variable we have that is genuinely, causally
-upstream of everything else in this dataset (see data_generator.py),
-letting us formally test whether discovered classes recover it, not
-just check descriptive alignment.
+since it's the one variable in this dataset that is genuinely, causally
+upstream of everything else (see data_generator.py), letting us
+formally test whether discovered classes recover it rather than just
+check descriptive alignment.
 
-IMPORTANT LESSON BUILT INTO THIS MODULE: occupation_type is NOMINAL
-(outdoor_exposure / indoor_service / unemployed / disabled), not
-ordinal. An earlier version of this analysis integer-encoded it as a
-single linear covariate (0,1,2,3) and found the structural coefficient
-was NOT statistically significant (bootstrap p around 0.08-0.09), even
-though the relationship is real and was deliberately built into the
-data. Dummy-coding the covariate properly (one-hot, drop first
-category as reference) resolved this: two of three categories came
-back highly significant (p < 0.0001). This is the same nominal-vs-
-ordinal mistake caught earlier with K-Prototypes, resurfacing in a new
-place, and this module implements the corrected version by default.
+occupation_type is nominal (outdoor_exposure / indoor_service /
+unemployed / disabled), not ordinal, and needs to be encoded that way.
+Integer-encoding it as a single linear covariate (0,1,2,3) makes the
+structural coefficient come back not statistically significant
+(bootstrap p around 0.08-0.09), even though the relationship is real
+and was built into the data deliberately: a linear encoding implies an
+ordering between categories that doesn't exist, which distorts the
+regression. Dummy-coding the covariate properly (one-hot, drop first
+category as reference) resolves this: two of three categories come
+back highly significant (p < 0.0001). This module implements the
+dummy-coded version by default.
 """
 
 from typing import Dict, Optional

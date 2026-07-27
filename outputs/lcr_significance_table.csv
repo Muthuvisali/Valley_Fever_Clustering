@@ -1,9 +1,9 @@
 class,covariate,beta,bootstrap_se,z,p_value
-0,occupation_indoor_service,1.3862,0.1991,6.963,0.0
-0,occupation_outdoor_exposure,1.2881,0.2067,6.233,0.0
-0,occupation_unemployed,0.2854,0.189,1.51,0.131
-0,intercept,-0.74,0.2028,-3.649,0.0003
-1,occupation_indoor_service,-1.3486,0.1969,-6.849,0.0
-1,occupation_outdoor_exposure,-1.2728,0.212,-6.004,0.0
-1,occupation_unemployed,-0.283,0.1909,-1.482,0.1382
-1,intercept,0.7746,0.1858,4.169,0.0
+0,occupation_indoor_service,1.3787,0.1911,7.213,0.0
+0,occupation_outdoor_exposure,1.2941,0.2079,6.224,0.0
+0,occupation_unemployed,0.2903,0.1875,1.548,0.1215
+0,intercept,-0.7354,0.2032,-3.619,0.0003
+1,occupation_indoor_service,-1.3561,0.2158,-6.284,0.0
+1,occupation_outdoor_exposure,-1.2668,0.2159,-5.868,0.0
+1,occupation_unemployed,-0.2781,0.1899,-1.465,0.143
+1,intercept,0.7791,0.2151,3.621,0.0003

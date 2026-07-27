@@ -1,13 +1,13 @@
 """
 lca_clustering.py
 
-Method intended for REAL EHR data: Latent Class Analysis (LCA).
+Method intended for real EHR data: Latent Class Analysis (LCA).
 
 Run here on synthetic data only because real data is not yet available;
 this is the method that should be pointed at real EHR data once it
 exists (see data_loader.py --input support in main.py), not the
-PCA+K-means path, which was only validated by knowing our synthetic
-symptoms were pure noise by construction, a guarantee real data won't
+PCA+K-means path, which is only validated by knowing the synthetic
+symptoms are pure noise by construction, a guarantee real data won't
 give us.
 
 Chosen because the published literature on clustering real,
@@ -16,7 +16,9 @@ converges on LCA specifically for this task, since SDoH factors have
 documented collinearity and LCA models categorical response patterns
 natively, without requiring a variance-based reduction step to avoid
 noise domination. Number of classes is selected via BIC, a formal
-statistical criterion, rather than a visual heuristic.
+statistical criterion, rather than a visual heuristic. Note: the class
+range swept here starts at 2, not 1 (see README "How I Validated My
+Clusters" for the gap that leaves in this selection).
 """
 
 from typing import Dict

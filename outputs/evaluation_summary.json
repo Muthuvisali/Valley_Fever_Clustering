@@ -4,7 +4,7 @@
   "pca_kmeans": {
     "n_components": 1,
     "chosen_k": 3,
-    "silhouette": 0.5731043016564413,
+    "silhouette": 0.5731043016564414,
     "silhouette_caveat": "Silhouette is structurally biased toward lower dimensionality: collapsing to 1 component makes tighter apparent separation mechanically easier to achieve, independent of whether that axis captures the full multi-domain SDoH signal. PCA loadings were checked as corroborating (not conclusive) evidence that PC1 captures real signal, not noise. See README limitations.",
     "stability_ari": 0.936855482721811,
     "noise_diagnostic": "none detected"
@@ -14,8 +14,8 @@
     "bic_by_n": {
       "2": 28131.262016530123,
       "3": 28264.38326261864,
-      "4": 28404.5180017616,
-      "5": 28553.369559473667,
+      "4": 28404.518001761593,
+      "5": 28553.36955947367,
       "6": 28708.130138381264
     },
     "noise_diagnostic": "none detected"
@@ -25,7 +25,7 @@
     "pca_kmeans_k": 3,
     "lca_n_classes": 2,
     "ari_agreement": 0.48699723531662925,
-    "honest_interpretation": "PCA+K-means and LCA did NOT necessarily select the same number of groups; agreement is measured via ARI on actual patient groupings, not asserted from matching group counts. Both methods are validated against ground truth this project designed, not independent, real-world truth, so this is evidence of internal consistency between two methods, not external validation."
+    "interpretation": "PCA+K-means and LCA did not necessarily select the same number of groups; agreement is measured via ARI on actual patient groupings, not assumed from matching group counts. Both methods are validated against ground truth this project designed, not independent, real-world truth, so this is evidence of internal consistency between two methods, not external validation."
   },
   "lcr": {
     "ran": true,
@@ -35,68 +35,68 @@
       {
         "class": 0,
         "covariate": "occupation_indoor_service",
-        "beta": 1.3862,
-        "bootstrap_se": 0.1991,
-        "z": 6.963,
+        "beta": 1.3787,
+        "bootstrap_se": 0.1911,
+        "z": 7.213,
         "p_value": 0.0
       },
       {
         "class": 0,
         "covariate": "occupation_outdoor_exposure",
-        "beta": 1.2881,
-        "bootstrap_se": 0.2067,
-        "z": 6.233,
+        "beta": 1.2941,
+        "bootstrap_se": 0.2079,
+        "z": 6.224,
         "p_value": 0.0
       },
       {
         "class": 0,
         "covariate": "occupation_unemployed",
-        "beta": 0.2854,
-        "bootstrap_se": 0.189,
-        "z": 1.51,
-        "p_value": 0.131
+        "beta": 0.2903,
+        "bootstrap_se": 0.1875,
+        "z": 1.548,
+        "p_value": 0.1215
       },
       {
         "class": 0,
         "covariate": "intercept",
-        "beta": -0.74,
-        "bootstrap_se": 0.2028,
-        "z": -3.649,
+        "beta": -0.7354,
+        "bootstrap_se": 0.2032,
+        "z": -3.619,
         "p_value": 0.0003
       },
       {
         "class": 1,
         "covariate": "occupation_indoor_service",
-        "beta": -1.3486,
-        "bootstrap_se": 0.1969,
-        "z": -6.849,
+        "beta": -1.3561,
+        "bootstrap_se": 0.2158,
+        "z": -6.284,
         "p_value": 0.0
       },
       {
         "class": 1,
         "covariate": "occupation_outdoor_exposure",
-        "beta": -1.2728,
-        "bootstrap_se": 0.212,
-        "z": -6.004,
+        "beta": -1.2668,
+        "bootstrap_se": 0.2159,
+        "z": -5.868,
         "p_value": 0.0
       },
       {
         "class": 1,
         "covariate": "occupation_unemployed",
-        "beta": -0.283,
-        "bootstrap_se": 0.1909,
-        "z": -1.482,
-        "p_value": 0.1382
+        "beta": -0.2781,
+        "bootstrap_se": 0.1899,
+        "z": -1.465,
+        "p_value": 0.143
       },
       {
         "class": 1,
         "covariate": "intercept",
-        "beta": 0.7746,
-        "bootstrap_se": 0.1858,
-        "z": 4.169,
-        "p_value": 0.0
+        "beta": 0.7791,
+        "bootstrap_se": 0.2151,
+        "z": 3.621,
+        "p_value": 0.0003
       }
     ],
-    "note": "LCR provides the one FORMAL hypothesis test in this program: does class membership significantly recover a KNOWN true covariate (occupation_type)? This only runs on synthetic data, since real data won't have this ground-truth column. Its result is the closest thing this project has to an answer for 'how do you evaluate usefulness' beyond internal-consistency metrics, and is reported here explicitly rather than left as unused code."
+    "note": "LCR provides the one formal hypothesis test in this program: does class membership significantly recover a known true covariate (occupation_type)? This only runs on synthetic data, since real data won't have this ground-truth column. It's the closest thing this project has to an answer for 'how do you evaluate usefulness' beyond internal-consistency metrics."
   }
 }
